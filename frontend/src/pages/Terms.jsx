@@ -1,9 +1,16 @@
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import './LegalPages.css';
 
 function Terms() {
     return (
         <div className="main-content fade-in">
+            <Helmet>
+                <title>Términos y Condiciones | GamePin Store</title>
+                <meta name="description" content="Leé los términos y condiciones de uso de GamePin Store. Política de devoluciones, responsabilidades y condiciones del servicio de recargas digitales." />
+                <link rel="canonical" href="https://gamepin.top/terms" />
+                <meta name="robots" content="noindex, follow" />
+            </Helmet>
             <div className="legal-page-container">
                 <h1 className="legal-title">Términos y Condiciones de Uso</h1>
                 <div className="legal-content">

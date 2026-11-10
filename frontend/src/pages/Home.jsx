@@ -34,6 +34,7 @@ function Home() {
     }, [searchTerm, productos]);
 
     const handleSearchSelect = useCallback((id) => {
+        if (!id) return;
         setSearchTerm('');
         setSearchOpen(false);
         navigate(`/game/${id}`);
@@ -135,7 +136,7 @@ function Home() {
         return 'Global';
     };
 
-    const masVendidos = productos.filter(p => p.isBestSeller).slice(0, 8);
+    const masVendidos = productos.filter(p => p.isBestSeller).slice(0, 4);
     const nuevosLanzamientos = productos.filter(p => p.isNewRelease).slice(0, 8);
 
     return (
@@ -206,7 +207,7 @@ function Home() {
                 {productosDestacados.length > 0 && (
                     <section className="category-section featured-marquee-section" style={{ marginBottom: '60px' }}>
                         <div className="section-header" style={{ marginBottom: '20px' }}>
-                            <h2 className="section-title" style={{ margin: 0, color: '#facc15' }}>Productos Destacados</h2>
+                            <h2 className="section-title" style={{ margin: 0, color: '#f1f5f9' }}>Productos Destacados</h2>
                         </div>
                         <div className="featured-marquee-wrapper">
                             <div className="featured-marquee-track">
@@ -244,7 +245,7 @@ function Home() {
                 {masVendidos.length > 0 && (
                     <section className="category-section section-best-sellers" style={{ marginBottom: '60px' }}>
                         <div className="section-header" style={{ marginBottom: '25px' }}>
-                            <h2 className="section-title" style={{ margin: 0, color: 'var(--accent)' }}>Más Vendidos</h2>
+                            <h2 className="section-title" style={{ margin: 0, color: '#f1f5f9' }}>Más Vendidos</h2>
                         </div>
                         <div className="products-horizontal-grid">
                             {masVendidos.map((juego) => {
@@ -253,7 +254,7 @@ function Home() {
                                     <div
                                         key={juego._id}
                                         className="product-horizontal-card"
-                                        onClick={() => navigate(`/game/${juego._id}`)}
+                                        onClick={() => juego._id && navigate(`/game/${juego._id}`)}
                                     >
                                         <div className="ph-image-container">
                                             {juego.imagenUrl ? (
@@ -285,7 +286,7 @@ function Home() {
                 {nuevosLanzamientos.length > 0 && (
                     <section className="category-section section-new-releases" style={{ marginBottom: '60px' }}>
                         <div className="section-header" style={{ marginBottom: '25px' }}>
-                            <h2 className="section-title" style={{ margin: 0, color: '#38bdf8' }}>Nuevos Lanzamientos</h2>
+                            <h2 className="section-title" style={{ margin: 0, color: '#f1f5f9' }}>Nuevos Lanzamientos</h2>
                         </div>
                         <div className="products-horizontal-grid">
                             {nuevosLanzamientos.map((juego) => {
@@ -294,7 +295,7 @@ function Home() {
                                     <div
                                         key={juego._id}
                                         className="product-horizontal-card"
-                                        onClick={() => navigate(`/game/${juego._id}`)}
+                                        onClick={() => juego._id && navigate(`/game/${juego._id}`)}
                                     >
                                         <div className="ph-image-container">
                                             {juego.imagenUrl ? (

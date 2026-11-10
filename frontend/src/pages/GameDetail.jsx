@@ -186,11 +186,34 @@ function GameDetail() {
     if (cargando) return <div className="main-content"><p className="loading-text">Cargando...</p></div>;
     if (!juego) return <div className="main-content"><p className="loading-text">Juego no encontrado.</p></div>;
 
+    // Datos estructurados Schema.org para ficha de producto
+    const paquetesDisponibles = juego.paquetes?.filter(p => (p.region || 'Global') === regionSeleccionada) || [];
+    const precioMinimo = paquetesDisponibles.length > 0
+        ? Math.min(...paquetesDisponibles.map(p => p.precioARS || 0))
+        : null;
+
+    const schemaProduct = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": `Recarga ${juego.juego}`,
+        "description": juego.descripcion || `Recarga de ${juego.juego} con entrega inmediata y segura.`,
+        "image": juego.imagenUrl || "https://gamepin.top/logo.png",
+        "brand": { "@type": "Brand", "name": "GamePin" },
+        "offers": {
+            "@type": "Offer",
+            "url": `https://gamepin.top/game/${id}`,
+            "priceCurrency": "ARS",
+            "price": precioMinimo || 0,
+            "availability": "https://schema.org/InStock",
+            "seller": { "@type": "Organization", "name": "GamePin Store" }
+        }
+    };
+
     return (
         <div className="game-detail-container">
             <Helmet>
                 <title>{`Recargar ${juego.juego} - Entrega Inmediata | GamePin Store`}</title>
-                <meta name="description" content={`Compra ${juego.juego} al mejor precio. ${juego.descripcion || 'Recargas rápidas y seguras con entrega automática en minutos.'}`} />
+                <meta name="description" content={`Compra recargas de ${juego.juego} al mejor precio en GamePin. ${paquetesDisponibles.length > 0 ? `Desde $${precioMinimo} ARS.` : ''} ${juego.descripcion || 'Entrega automática en minutos, 100% seguro.'}`} />
                 <meta name="keywords" content={`recargar ${juego.juego}, ${juego.juego} barato, topup ${juego.juego}, comprar ${juego.juego} online, gamepin`} />
                 <link rel="canonical" href={`https://gamepin.top/game/${id}`} />
                 <meta property="og:type" content="product" />
@@ -202,6 +225,7 @@ function GameDetail() {
                 <meta name="twitter:title" content={`Recargar ${juego.juego} - GamePin Store`} />
                 <meta name="twitter:description" content={`¡No te quedes sin jugar! Recarga ${juego.juego} de forma rápida y segura aquí.`} />
                 <meta name="twitter:image" content={juego.imagenUrl || 'https://gamepin.top/logo.png'} />
+                <script type="application/ld+json">{JSON.stringify(schemaProduct)}</script>
             </Helmet>
 
             <button className="btn-back" onClick={() => navigate('/')}>← Volver</button>
@@ -392,6 +416,29 @@ function GameDetail() {
                     {renderTextoConLinks(juego.infoExtra)}
                 </div>
             )}
+
+            {/* Bloque de especificaciones SEO: diferencia cada ficha ante Google */}
+            <section className="game-specs-seo" aria-label={`Especificaciones de ${juego.juego}`} style={{ maxWidth: '700px', margin: '24px auto', padding: '18px 22px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text-main, #fff)' }}>
+                    Información sobre recargas de {juego.juego}
+                </h2>
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {juego.categoria && (
+                        <li>🏷️ <strong>Categoría:</strong> {juego.categoria}</li>
+                    )}
+                    {paquetesDisponibles.length > 0 && (
+                        <li>📦 <strong>Paquetes disponibles:</strong> {paquetesDisponibles.length} opciones de recarga</li>
+                    )}
+                    {precioMinimo && (
+                        <li>💰 <strong>Precio desde:</strong> ${precioMinimo.toLocaleString('es-AR')} ARS</li>
+                    )}
+                    {regionSeleccionada && (
+                        <li>🌍 <strong>Región:</strong> {regionSeleccionada}</li>
+                    )}
+                    <li>⚡ <strong>Entrega:</strong> Inmediata y automática</li>
+                    <li>🔒 <strong>Seguridad:</strong> Pago seguro con múltiples métodos</li>
+                </ul>
+            </section>
 
             <TrustBar />
         </div>

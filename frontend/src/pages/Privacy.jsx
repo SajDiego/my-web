@@ -1,9 +1,16 @@
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import './LegalPages.css';
 
 function Privacy() {
     return (
         <div className="main-content fade-in">
+            <Helmet>
+                <title>Política de Privacidad | GamePin Store</title>
+                <meta name="description" content="Conocé cómo GamePin Store protege y maneja tus datos personales conforme a la Ley 25.326 de Argentina." />
+                <link rel="canonical" href="https://gamepin.top/privacy" />
+                <meta name="robots" content="noindex, follow" />
+            </Helmet>
             <div className="legal-page-container">
                 <h1 className="legal-title">Política de Privacidad</h1>
                 <div className="legal-content">

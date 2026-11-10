@@ -59,8 +59,13 @@ function Catalog() {
     return (
         <div className="catalog-container">
             <Helmet>
-                <title>Catálogo | GamePin Store</title>
-                <meta name="description" content="Explora todo nuestro catálogo de juegos, recargas y gift cards." />
+                <title>Catálogo de Recargas y Gift Cards | GamePin Store</title>
+                <meta name="description" content="Explora nuestro catálogo completo de recargas: Free Fire, Mobile Legends, Roblox, Call of Duty y más. Entrega inmediata y al mejor precio." />
+                <link rel="canonical" href="https://gamepin.top/catalogo" />
+                <meta property="og:type" content="website" />
+                <meta property="og:url" content="https://gamepin.top/catalogo" />
+                <meta property="og:title" content="Catálogo de Recargas y Gift Cards | GamePin Store" />
+                <meta property="og:description" content="Explora nuestro catálogo completo de recargas: Free Fire, Mobile Legends, Roblox, Call of Duty y más." />
             </Helmet>
 
             <div className="catalog-header">
@@ -94,7 +99,7 @@ function Catalog() {
                     <div
                         key={juego._id}
                         className="game-card"
-                        onClick={() => navigate(`/game/${juego._id}`)}
+                        onClick={() => juego._id && navigate(`/game/${juego._id}`)}
                     >
                         <div className="game-card-img">
                             {juego.imagenUrl ? (

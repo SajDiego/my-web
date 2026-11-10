@@ -1,9 +1,19 @@
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import './LegalPages.css';
 
 function AboutUs() {
     return (
         <div className="main-content fade-in">
+            <Helmet>
+                <title>Sobre Nosotros | GamePin Store</title>
+                <meta name="description" content="Conoce al equipo de GamePin: la tienda más rápida y segura para recargar diamantes, robux y pines de juegos. Entregas inmediatas y atención personalizada." />
+                <link rel="canonical" href="https://gamepin.top/about" />
+                <meta property="og:type" content="website" />
+                <meta property="og:url" content="https://gamepin.top/about" />
+                <meta property="og:title" content="Sobre Nosotros | GamePin Store" />
+                <meta property="og:description" content="Conoce al equipo de GamePin: la tienda más rápida y segura para recargar diamantes, robux y pines de juegos." />
+            </Helmet>
             <div className="legal-page-container">
                 <h1 className="legal-title">Sobre Nosotros</h1>
                 <div className="legal-content">

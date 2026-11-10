@@ -1,8 +1,19 @@
 User-agent: *
 Allow: /
+Allow: /catalogo
+Allow: /about
+Allow: /game/
 
 Disallow: /gp-admin-panel
 Disallow: /gp-admin-panel/*
 Disallow: /checkout
+Disallow: /cart
+Disallow: /cuenta
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /terms
+Disallow: /privacy
 
 Sitemap: https://gamepin.top/sitemap.xml

@@ -261,7 +261,9 @@
     color: #fff;
     margin: 0;
     line-height: 1.2;
-    white-space: nowrap;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
 }
 
 .fp-game {
@@ -269,7 +271,9 @@
     color: var(--text-muted);
     margin: 0;
     line-height: 1.2;
-    white-space: nowrap;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
 }
 
 .fp-price {
@@ -419,9 +423,9 @@
     color: #fff;
     margin: 0;
     line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
 }
 
 .ph-region {
@@ -429,9 +433,9 @@
     color: var(--text-muted);
     margin: 0;
     line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
 }
 
 /* Ver Catálogo Completo Button (Below products) */
