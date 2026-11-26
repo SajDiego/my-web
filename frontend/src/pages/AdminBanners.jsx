@@ -10,6 +10,7 @@ function AdminBanners() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [uploadingImageMobile, setUploadingImageMobile] = useState(false);
 
     const [cupones, setCupones] = useState([]);
     const [nuevoCodigo, setNuevoCodigo] = useState('');
@@ -20,6 +21,7 @@ function AdminBanners() {
         title: '',
         subtitle: '',
         image: '',
+        imageMobile: '',
         color: '#6d28d9',
         link: ''
     });
@@ -44,21 +46,21 @@ function AdminBanners() {
             const res = await fetch(`${import.meta.env.VITE_API_URL}/coupons`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-auth-token': localStorage.getItem('token') },
-                body: JSON.stringify({ 
-                    codigo: nuevoCodigo, 
-                    descuentoPorcentaje: nuevoDescuento, 
+                body: JSON.stringify({
+                    codigo: nuevoCodigo,
+                    descuentoPorcentaje: nuevoDescuento,
                     usoMaximo: nuevoLimite || null,
                     juegoRestringido: restricciones.juego || null,
                     regionRestringida: restricciones.region || null,
                     paqueteRestringido: restricciones.paquete || null
                 })
             });
-            if (res.ok) { 
-                setNuevoCodigo(''); 
-                setNuevoDescuento(''); 
-                setNuevoLimite(''); 
+            if (res.ok) {
+                setNuevoCodigo('');
+                setNuevoDescuento('');
+                setNuevoLimite('');
                 setRestricciones({ juego: '', region: '', paquete: '' });
-                fetchCupones(); 
+                fetchCupones();
             }
             else { const d = await res.json(); alert(d.error || 'Error al crear'); }
         } catch { alert('Error de conexión'); }
@@ -97,19 +99,21 @@ function AdminBanners() {
         }
     };
 
-    const handleImageUpload = async (e) => {
+    const handleImageUpload = async (e, field = 'image') => {
         const file = e.target.files[0];
         if (!file) return;
-        setUploadingImage(true);
+        if (field === 'image') setUploadingImage(true);
+        else setUploadingImageMobile(true);
         try {
             const fileRef = ref(storage, `banners/${Date.now()}_${file.name}`);
             await uploadBytes(fileRef, file);
             const url = await getDownloadURL(fileRef);
-            setFormData({ ...formData, image: url });
+            setFormData(prev => ({ ...prev, [field]: url }));
         } catch (error) {
             setError('Error al subir imagen');
         } finally {
-            setUploadingImage(false);
+            if (field === 'image') setUploadingImage(false);
+            else setUploadingImageMobile(false);
         }
     };
 
@@ -126,7 +130,8 @@ function AdminBanners() {
                 body: JSON.stringify(formData)
             });
             if (res.ok) {
-                setFormData({ title: '', subtitle: '', image: '', color: '#6d28d9', link: '' });
+                localStorage.removeItem('gp_banners_cache');
+                setFormData({ title: '', subtitle: '', image: '', imageMobile: '', color: '#6d28d9', link: '' });
                 fetchBanners();
             }
         } catch (err) {
@@ -136,9 +141,9 @@ function AdminBanners() {
 
     const handleDelete = async (id) => {
         if (!window.confirm('¿Eliminar este banner?')) return;
-        
+
         const bannerABorrar = banners.find(b => b._id === id);
-        
+
         try {
             // 1. Intentar borrar la imagen de Firebase si existe
             if (bannerABorrar && bannerABorrar.image) {
@@ -147,7 +152,7 @@ function AdminBanners() {
                     await deleteObject(imageRef);
                 } catch (storageError) {
                     console.error("Error al borrar imagen de Storage (posiblemente ya no existe):", storageError);
-                    // Continuamos para borrar el registro de la DB aunque la imagen falle
+                    // borrar el registro de la DB si la imagen falle
                 }
             }
 
@@ -158,6 +163,7 @@ function AdminBanners() {
             });
 
             if (res.ok) {
+                localStorage.removeItem('gp_banners_cache');
                 fetchBanners();
             } else {
                 const data = await res.json();
@@ -186,24 +192,24 @@ function AdminBanners() {
                 <h2 className="modal-title">Nuevo Banner</h2>
                 <form onSubmit={handleSubmit} className="auth-form" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
                     <div className="form-group">
-                        <label>Título (Opcional)</label>
-                        <input type="text" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} />
-                    </div>
-                    <div className="form-group">
-                        <label>Subtítulo (Opcional)</label>
-                        <input type="text" value={formData.subtitle} onChange={e => setFormData({ ...formData, subtitle: e.target.value })} />
-                    </div>
-                    <div className="form-group">
                         <label>Link de destino (Opcional)</label>
-                        <input type="text" value={formData.link} onChange={e => setFormData({ ...formData, link: e.target.value })} placeholder="Ej: /game/ID..." />
+                        <input type="text" value={formData.link} onChange={e => setFormData({ ...formData, link: e.target.value })} placeholder="Ej: /catalogo o /game/ID..." />
                     </div>
                     <div className="form-group">
-                        <label>Imagen Recomendada: 1000x360 (Foco al centro)</label>
-                        <input type="file" onChange={handleImageUpload} disabled={uploadingImage} />
-                        {formData.image && <img src={formData.image} style={{ width: '100px', marginTop: '10px', borderRadius: '8px' }} alt="Preview" />}
+                        <label>Imagen PC — Desktop (Recomendada: 2400×720px o 1200×360px)</label>
+                        <input type="file" accept="image/*" onChange={e => handleImageUpload(e, 'image')} disabled={uploadingImage} />
+                        {uploadingImage && <span style={{ fontSize: '0.8rem', color: 'var(--accent)' }}>Subiendo...</span>}
+                        {formData.image && <img src={formData.image} style={{ width: '120px', marginTop: '10px', borderRadius: '8px' }} alt="Preview PC" />}
+                    </div>
+                    <div className="form-group">
+                        <label>Imagen Mobile (Recomendada: 780×460px / ~16:9, foco derecho)</label>
+                        <input type="file" accept="image/*" onChange={e => handleImageUpload(e, 'imageMobile')} disabled={uploadingImageMobile} />
+                        {uploadingImageMobile && <span style={{ fontSize: '0.8rem', color: 'var(--accent)' }}>Subiendo...</span>}
+                        {formData.imageMobile && <img src={formData.imageMobile} style={{ width: '100px', marginTop: '10px', borderRadius: '8px' }} alt="Preview Mobile" />}
+                        <small style={{ opacity: 0.6, fontSize: '0.75rem' }}>Opcional. Si no se sube, se usa la imagen PC.</small>
                     </div>
                     <div style={{ gridColumn: '1 / -1' }}>
-                        <button type="submit" className="btn-select" style={{ width: 'auto' }} disabled={uploadingImage}>Crear Banner</button>
+                        <button type="submit" className="btn-select" style={{ width: 'auto' }} disabled={uploadingImage || uploadingImageMobile}>Crear Banner</button>
                     </div>
                 </form>
             </div>
@@ -226,7 +232,7 @@ function AdminBanners() {
                         <label>Usos</label>
                         <input type="number" className="admin-form-input" placeholder="Límite" min="0" value={nuevoLimite} onChange={(e) => setNuevoLimite(e.target.value)} />
                     </div>
-                    
+
                     {/* Restricciones */}
                     <div className="form-group" style={{ flex: '1 1 120px', marginBottom: 0 }}>
                         <label>Juego (Opcional)</label>

@@ -29,7 +29,7 @@ router.post('/register', authLimiter, async (req, res) => {
     }
 });
 
-// Ruta de Inicio de Sesión
+//  Inicio de Sesion
 router.post('/login', authLimiter, async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -119,7 +119,7 @@ router.post('/forgot-password', forgotLimiter, async (req, res) => {
     try {
         const { email } = req.body;
         const usuario = await User.findOne({ email });
-        
+
         if (!usuario) {
             // Respuesta genérica para no revelar qué emails están registrados
             return res.json({ mensaje: "Email de recuperación enviado" });
@@ -143,7 +143,7 @@ router.post('/forgot-password', forgotLimiter, async (req, res) => {
 router.post('/reset-password', async (req, res) => {
     try {
         const { token, newPassword } = req.body;
-        
+
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         if (decoded.type !== 'reset') throw new Error("Token inválido");
 
@@ -151,7 +151,7 @@ router.post('/reset-password', async (req, res) => {
         const hashedPassword = await bcrypt.hash(newPassword, salt);
 
         await User.findByIdAndUpdate(decoded.id, { password: hashedPassword });
-        
+
         res.json({ mensaje: "Contraseña actualizada con éxito" });
     } catch (error) {
         res.status(400).json({ error: "El enlace ha expirado o es inválido" });

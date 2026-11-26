@@ -7,7 +7,7 @@ import { useCart } from '../context/CartContext';
 import './Home.css';
 
 function Home() {
-    const { getPrecioCalculado, formatPrice } = useCart();
+    const { getPrecioCalculado, getPrecioNormal, formatPrice } = useCart();
     const [productos, setProductos] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -33,11 +33,11 @@ function Home() {
             .slice(0, 6);
     }, [searchTerm, productos]);
 
-    const handleSearchSelect = useCallback((id) => {
-        if (!id) return;
+    const handleSearchSelect = useCallback((juego) => {
+        if (!juego) return;
         setSearchTerm('');
         setSearchOpen(false);
-        navigate(`/game/${id}`);
+        navigate(`/game/${juego.slug || juego._id}`);
     }, [navigate]);
 
     useEffect(() => {
@@ -136,7 +136,6 @@ function Home() {
         return 'Global';
     };
 
-    const masVendidos = productos.filter(p => p.isBestSeller).slice(0, 4);
     const nuevosLanzamientos = productos.filter(p => p.isNewRelease).slice(0, 8);
 
     return (
@@ -182,7 +181,7 @@ function Home() {
                             <div
                                 key={juego._id}
                                 className="home-search-result"
-                                onClick={() => handleSearchSelect(juego._id)}
+                                onClick={() => handleSearchSelect(juego)}
                             >
                                 {juego.imagenUrl && (
                                     <img src={juego.imagenUrl} alt={juego.juego} className="home-search-result-img" />
@@ -207,19 +206,24 @@ function Home() {
                 {productosDestacados.length > 0 && (
                     <section className="category-section featured-marquee-section" style={{ marginBottom: '60px' }}>
                         <div className="section-header" style={{ marginBottom: '20px' }}>
-                            <h2 className="section-title" style={{ margin: 0, color: '#f1f5f9' }}>Productos Destacados</h2>
+                            <h2 className="section-title" style={{ margin: 0, color: '#f1f5f9' }}>Promociones</h2>
                         </div>
                         <div className="featured-marquee-wrapper">
                             <div className="featured-marquee-track">
                                 {marqueeItems.map((item, index) => {
+                                    const precioNormalValue = getPrecioNormal(item.paquete);
                                     const precioCalculadoValue = getPrecioCalculado(item.paquete);
+                                    const tieneDescuento = precioNormalValue > precioCalculadoValue;
+                                    const pctDescuento = tieneDescuento
+                                        ? Math.round((1 - (precioCalculadoValue / precioNormalValue)) * 100)
+                                        : 0;
                                     const precioFinal = formatPrice(precioCalculadoValue);
 
                                     return (
                                         <div
                                             key={`${item.juego._id}-${item.paquete._id}-${index}`}
                                             className="featured-product-card"
-                                            onClick={() => navigate(`/game/${item.juego._id}`, {
+                                            onClick={() => navigate(`/game/${item.juego.slug || item.juego._id}`, {
                                                 state: { paqueteId: item.paquete._id, region: item.paquete.region }
                                             })}
                                         >
@@ -233,52 +237,17 @@ function Home() {
                                             <div className="fp-info">
                                                 <h3 className="fp-title">{item.titulo}</h3>
                                                 <p className="fp-game">{item.juego.juego}</p>
-                                                <div className="fp-price">{precioFinal}</div>
+                                                <div className="fp-price-row">
+                                                    <span className="fp-price">{precioFinal}</span>
+                                                    {pctDescuento > 0 && (
+                                                        <span className="fp-discount">-{pctDescuento}%</span>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     );
                                 })}
                             </div>
-                        </div>
-                    </section>
-                )}
-                {masVendidos.length > 0 && (
-                    <section className="category-section section-best-sellers" style={{ marginBottom: '60px' }}>
-                        <div className="section-header" style={{ marginBottom: '25px' }}>
-                            <h2 className="section-title" style={{ margin: 0, color: '#f1f5f9' }}>Más Vendidos</h2>
-                        </div>
-                        <div className="products-horizontal-grid">
-                            {masVendidos.map((juego) => {
-                                const region = obtenerRegion(juego);
-                                return (
-                                    <div
-                                        key={juego._id}
-                                        className="product-horizontal-card"
-                                        onClick={() => juego._id && navigate(`/game/${juego._id}`)}
-                                    >
-                                        <div className="ph-image-container">
-                                            {juego.imagenUrl ? (
-                                                <img src={juego.imagenUrl} alt={juego.juego} loading="lazy" />
-                                            ) : (
-                                                <div className="ph-placeholder">{juego.juego[0]}</div>
-                                            )}
-                                        </div>
-                                        <div className="ph-info">
-                                            <h3 className="ph-name" title={juego.juego}>{juego.juego}</h3>
-                                            <p className="ph-region" title={region}>{region}</p>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                        <div className="section-view-all-container">
-                            <button
-                                className="btn-view-all-catalog"
-                                onClick={() => navigate('/catalogo')}
-                            >
-                                <span>Ver Catálogo Completo</span>
-                                <span className="view-all-arrow">→</span>
-                            </button>
                         </div>
                     </section>
                 )}
@@ -295,7 +264,7 @@ function Home() {
                                     <div
                                         key={juego._id}
                                         className="product-horizontal-card"
-                                        onClick={() => juego._id && navigate(`/game/${juego._id}`)}
+                                        onClick={() => juego._id && navigate(`/game/${juego.slug || juego._id}`)}
                                     >
                                         <div className="ph-image-container">
                                             {juego.imagenUrl ? (

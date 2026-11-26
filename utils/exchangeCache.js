@@ -1,11 +1,11 @@
 const ExchangeRate = require('../models/exchangeRate');
 
 const DEFAULT_RATES = {
-    COP: { tasa: 3100, factor_redondeo: 100 },
-    MXN: { tasa: 17.50, factor_redondeo: 10 },
+    COP: { tasa: 3400, factor_redondeo: 100 },
+    MXN: { tasa: 18, factor_redondeo: 1 },
     CLP: { tasa: 950, factor_redondeo: 10 },
-    BRL: { tasa: 5.60, factor_redondeo: 1 },
-    PEN: { tasa: 3.75, factor_redondeo: 1 }
+    BRL: { tasa: 5.75, factor_redondeo: 0.01 },
+    PEN: { tasa: 3.52, factor_redondeo: 0.01 }
 };
 
 let ratesCache = { ...DEFAULT_RATES };

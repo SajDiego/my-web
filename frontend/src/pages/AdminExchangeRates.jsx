@@ -39,7 +39,7 @@ function AdminExchangeRates() {
 
     const handleRateChange = (index, field, value) => {
         const newRates = [...rates];
-        newRates[index][field] = parseFloat(value) || 0;
+        newRates[index][field] = value;
         setRates(newRates);
     };
 
@@ -49,12 +49,20 @@ function AdminExchangeRates() {
         setSuccessMsg('');
         
         // Validate
+        const formattedRates = [];
         for (let r of rates) {
-            if (!r.moneda.trim() || r.tasa <= 0 || r.factor_redondeo <= 0) {
+            const tasaNum = parseFloat(r.tasa);
+            const factorNum = parseFloat(r.factor_redondeo);
+            if (!r.moneda.trim() || isNaN(tasaNum) || tasaNum <= 0 || isNaN(factorNum) || factorNum <= 0) {
                 setError('Todas las monedas deben tener un nombre, tasa mayor a 0 y factor de redondeo mayor a 0.');
                 setSaving(false);
                 return;
             }
+            formattedRates.push({
+                moneda: r.moneda.trim(),
+                tasa: tasaNum,
+                factor_redondeo: factorNum
+            });
         }
 
         try {
@@ -64,12 +72,14 @@ function AdminExchangeRates() {
                     'Content-Type': 'application/json',
                     'x-auth-token': localStorage.getItem('token')
                 },
-                body: JSON.stringify({ rates })
+                body: JSON.stringify({ rates: formattedRates })
             });
 
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Error al guardar');
             
+            localStorage.removeItem('gp_exchange_rates_cache');
+            window.dispatchEvent(new Event('gp_rates_updated'));
             setSuccessMsg('Tasas guardadas exitosamente.');
             setTimeout(() => setSuccessMsg(''), 5000);
         } catch (err) {

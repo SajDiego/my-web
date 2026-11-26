@@ -1,7 +1,12 @@
 // Configuración de Métodos de Pago e Instrucciones
 export const metodosPorMoneda = {
-    ARS: ['Mercado Pago', 'Transferencia Bancaria', 'PagoFacil / Rapipago', 'QR'],
-    USD: ['AstroPay QR', 'Binance Pay']
+    ARS: ['Mercado Pago', 'Transferencia Bancaria', 'PagoFacil / Rapipago', 'QR', 'Binance Pay'],
+    USD: ['AstroPay QR', 'Binance Pay'],
+    COP: ['AstroPay QR', 'Binance Pay'],
+    MXN: ['AstroPay QR', 'Binance Pay'],
+    CLP: ['AstroPay QR', 'Binance Pay'],
+    BRL: ['AstroPay QR', 'Binance Pay'],
+    PEN: ['AstroPay QR', 'Binance Pay']
 };
 
 export const bankAccounts = [
@@ -52,7 +57,7 @@ export const qr = {
 
 export const binancePay = {
     nombre: 'Binance Pay',
-    instruccion: 'You must make the payment from your Binance Pay app. Pay exact amount',
+    instruccion: 'Escaneá el código QR desde tu app de Binance o realizá el envío a nuestro Binance Pay ID.',
     payId: '199828457',
     imagen: '/binance-pay.png',
     color: '#F0B90B'

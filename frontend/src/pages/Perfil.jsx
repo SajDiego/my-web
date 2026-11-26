@@ -122,13 +122,16 @@ function Perfil() {
         if (!exchangeRates || !exchangeRates[user.wallet_currency]) return formatPrice(usd, 'USD');
         
         const { tasa, factor_redondeo } = exchangeRates[user.wallet_currency];
-        const convertido = usd * tasa;
+        const convertido = Number(usd) * Number(tasa || 1);
+        const factor = Number(factor_redondeo);
         
-        let final = convertido;
-        if (convertido < 10) final = Math.ceil(convertido * 100) / 100;
-        else if (convertido < 100) final = Math.ceil(convertido);
-        else if (convertido < 1000) final = Math.ceil(convertido / 10) * 10;
-        else final = Math.ceil(convertido / factor_redondeo) * factor_redondeo;
+        let final;
+        if (factor && factor > 0) {
+            const resultado = Math.ceil(convertido / factor) * factor;
+            final = factor < 1 ? Number(resultado.toFixed(2)) : Math.round(resultado);
+        } else {
+            final = Number(convertido.toFixed(2));
+        }
         
         return formatPrice(final, user.wallet_currency);
     };

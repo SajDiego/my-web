@@ -60,11 +60,14 @@ async function procesarCreacionOrden(datos, usuarioReq = null) {
         const rates = await getRates();
         if (rates[datos.moneda]) {
             const config = rates[datos.moneda];
-            const convert = baseUSD * config.tasa;
-            if (convert < 10) precioFinal = Math.ceil(convert * 100) / 100;
-            else if (convert < 100) precioFinal = Math.ceil(convert);
-            else if (convert < 1000) precioFinal = Math.ceil(convert / 10) * 10;
-            else precioFinal = Math.ceil(convert / config.factor_redondeo) * config.factor_redondeo;
+            const convert = baseUSD * Number(config.tasa || 1);
+            const factor = Number(config.factor_redondeo);
+            if (factor && factor > 0) {
+                const resultado = Math.ceil(convert / factor) * factor;
+                precioFinal = factor < 1 ? Number(resultado.toFixed(2)) : Math.round(resultado);
+            } else {
+                precioFinal = Number(convert.toFixed(2));
+            }
         } else {
             precioFinal = baseUSD; 
         }

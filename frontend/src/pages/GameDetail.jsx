@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useCart } from '../context/CartContext';
@@ -70,36 +70,66 @@ function GameDetail() {
     const [validando, setValidando] = useState(false);
     const [nicknameValidado, setNicknameValidado] = useState('');
 
+    // Ref para evitar doble fetch cuando se redirige de ObjectId → slug
+    const fetchedDataRef = useRef(null);
+
     useEffect(() => {
         const cargarJuego = async () => {
             try {
-                const resp = await fetch(`${import.meta.env.VITE_API_URL}/products/${id}`);
-                const data = await resp.json();
-                setJuego(data);
-
-                if (data.paquetes && data.paquetes.length > 0) {
-                    const uniqueRegions = [...new Set(data.paquetes.map(p => p.region || 'Global'))];
-                    const targetRegion = location.state?.region;
-                    const targetPaqueteId = location.state?.paqueteId;
-
-                    const initialRegion = targetRegion && uniqueRegions.includes(targetRegion) ? targetRegion : uniqueRegions[0];
-                    setRegionSeleccionada(initialRegion);
-
-                    if (targetPaqueteId) {
-                        const pack = data.paquetes.find(p => p._id === targetPaqueteId);
-                        if (pack) {
-                            setPaqueteSeleccionado(pack);
-                        }
-                    }
+                // Si ya tenemos los datos de un redirect previo (ObjectId → slug), usarlos directamente
+                if (fetchedDataRef.current) {
+                    const data = fetchedDataRef.current;
+                    fetchedDataRef.current = null;
+                    applyData(data);
+                    return;
                 }
+
+                // Si el param parece un ObjectId de Mongo (24 hex), buscar por ID; si no, por slug
+                const isObjectId = /^[a-f\d]{24}$/i.test(id);
+                const url = isObjectId
+                    ? `${import.meta.env.VITE_API_URL}/products/${id}`
+                    : `${import.meta.env.VITE_API_URL}/products/slug/${id}`;
+                const resp = await fetch(url);
+                const data = await resp.json();
+
+                // Si se accedió por ObjectId y el producto tiene slug, redirigir a la URL bonita (301 equivalente en SPA)
+                if (isObjectId && data.slug) {
+                    fetchedDataRef.current = data; // guardar datos para evitar segundo fetch
+                    navigate(`/game/${data.slug}`, { replace: true, state: location.state });
+                    return;
+                }
+
+                applyData(data);
             } catch (error) {
                 console.error("Error cargando el juego:", error);
             } finally {
                 setCargando(false);
             }
         };
+
+        const applyData = (data) => {
+            setJuego(data);
+
+            if (data.paquetes && data.paquetes.length > 0) {
+                const uniqueRegions = [...new Set(data.paquetes.map(p => p.region || 'Global'))];
+                const targetRegion = location.state?.region;
+                const targetPaqueteId = location.state?.paqueteId;
+
+                const initialRegion = targetRegion && uniqueRegions.includes(targetRegion) ? targetRegion : uniqueRegions[0];
+                setRegionSeleccionada(initialRegion);
+
+                if (targetPaqueteId) {
+                    const pack = data.paquetes.find(p => p._id === targetPaqueteId);
+                    if (pack) {
+                        setPaqueteSeleccionado(pack);
+                    }
+                }
+            }
+            setCargando(false);
+        };
+
         cargarJuego();
-    }, [id, location.state]);
+    }, [id, location.state, navigate]);
 
     const nombreJuego = juego?.juego?.toLowerCase() || '';
     const isMobileLegends = nombreJuego.includes('mobile legends');
@@ -201,7 +231,7 @@ function GameDetail() {
         "brand": { "@type": "Brand", "name": "GamePin" },
         "offers": {
             "@type": "Offer",
-            "url": `https://gamepin.top/game/${id}`,
+            "url": `https://gamepin.top/game/${juego.slug || id}`,
             "priceCurrency": "ARS",
             "price": precioMinimo || 0,
             "availability": "https://schema.org/InStock",
@@ -215,9 +245,9 @@ function GameDetail() {
                 <title>{`Recargar ${juego.juego} - Entrega Inmediata | GamePin Store`}</title>
                 <meta name="description" content={`Compra recargas de ${juego.juego} al mejor precio en GamePin. ${paquetesDisponibles.length > 0 ? `Desde $${precioMinimo} ARS.` : ''} ${juego.descripcion || 'Entrega automática en minutos, 100% seguro.'}`} />
                 <meta name="keywords" content={`recargar ${juego.juego}, ${juego.juego} barato, topup ${juego.juego}, comprar ${juego.juego} online, gamepin`} />
-                <link rel="canonical" href={`https://gamepin.top/game/${id}`} />
+                <link rel="canonical" href={`https://gamepin.top/game/${juego.slug || id}`} />
                 <meta property="og:type" content="product" />
-                <meta property="og:url" content={`https://gamepin.top/game/${id}`} />
+                <meta property="og:url" content={`https://gamepin.top/game/${juego.slug || id}`} />
                 <meta property="og:title" content={`Recargas para ${juego.juego} - GamePin Store`} />
                 <meta property="og:description" content={`¡No te quedes sin jugar! Recarga ${juego.juego} de forma rápida y segura aquí.`} />
                 <meta property="og:image" content={juego.imagenUrl || 'https://gamepin.top/logo.png'} />
@@ -246,7 +276,7 @@ function GameDetail() {
                 <div className="step-section">
                     <h3 className="minimal-step-title">1. Elige tu recarga</h3>
 
-                    {juego.paquetes && [...new Set(juego.paquetes.map(p => p.region || 'Global'))].length > 1 && (
+                    {juego.paquetes && [...new Set(juego.paquetes.map(p => p.region || 'Global'))].length >= 1 && (
                         <div className="region-selector-container" style={{ marginBottom: '20px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                             {[...new Set(juego.paquetes.map(p => p.region || 'Global'))].map(reg => (
                                 <button
@@ -416,29 +446,6 @@ function GameDetail() {
                     {renderTextoConLinks(juego.infoExtra)}
                 </div>
             )}
-
-            {/* Bloque de especificaciones SEO: diferencia cada ficha ante Google */}
-            <section className="game-specs-seo" aria-label={`Especificaciones de ${juego.juego}`} style={{ maxWidth: '700px', margin: '24px auto', padding: '18px 22px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-                <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text-main, #fff)' }}>
-                    Información sobre recargas de {juego.juego}
-                </h2>
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {juego.categoria && (
-                        <li>🏷️ <strong>Categoría:</strong> {juego.categoria}</li>
-                    )}
-                    {paquetesDisponibles.length > 0 && (
-                        <li>📦 <strong>Paquetes disponibles:</strong> {paquetesDisponibles.length} opciones de recarga</li>
-                    )}
-                    {precioMinimo && (
-                        <li>💰 <strong>Precio desde:</strong> ${precioMinimo.toLocaleString('es-AR')} ARS</li>
-                    )}
-                    {regionSeleccionada && (
-                        <li>🌍 <strong>Región:</strong> {regionSeleccionada}</li>
-                    )}
-                    <li>⚡ <strong>Entrega:</strong> Inmediata y automática</li>
-                    <li>🔒 <strong>Seguridad:</strong> Pago seguro con múltiples métodos</li>
-                </ul>
-            </section>
 
             <TrustBar />
         </div>

@@ -1,25 +1,39 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Carousel.css';
 
+// Detecta si es mobile (≤768px)
+const isMobile = () => window.innerWidth <= 768;
+
 function Carousel() {
+  const navigate = useNavigate();
   const [slides, setSlides] = useState([]);
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [mobile, setMobile] = useState(isMobile());
+
+  // Actualiza el estado mobile al girar el dispositivo o redimensionar
+  useEffect(() => {
+    const handleResize = () => setMobile(isMobile());
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     const CACHE_KEY = 'gp_banners_cache';
-    const CACHE_TTL = 10 * 60 * 1000; // 10 minutos
+    const CACHE_TTL = 10 * 60 * 1000;
 
     const fetchBanners = async () => {
       try {
         const cached = localStorage.getItem(CACHE_KEY);
         if (cached) {
-          const { data, ts } = JSON.parse(cached);
-          if (Date.now() - ts < CACHE_TTL) {
-            if (Array.isArray(data)) setSlides(data);
-            setLoading(false);
-            return;
-          }
+          try {
+            const { data } = JSON.parse(cached);
+            if (Array.isArray(data) && data.length > 0) {
+              setSlides(data);
+              setLoading(false);
+            }
+          } catch { }
         }
         const res = await fetch(`${import.meta.env.VITE_API_URL}/banners`);
         const data = await res.json();
@@ -54,6 +68,13 @@ function Carousel() {
     isFallback: true
   }];
 
+  // Imagen correcta según dispositivo
+  const getImage = (slide) => {
+    if (slide.isFallback) return null;
+    if (mobile && slide.imageMobile) return slide.imageMobile;
+    return slide.image;
+  };
+
   return (
     <div className="carousel" style={{ '--current-index': current }}>
       <div className="carousel-track">
@@ -65,27 +86,45 @@ function Carousel() {
             style={{
               backgroundImage: slide.isFallback
                 ? `linear-gradient(135deg, #18181b 0%, #6d28d9 100%)`
-                : `url(${slide.image})`,
+                : `url("${getImage(slide)}")`,
               borderColor: slide.color || '#6d28d9'
             }}
           >
             <div className="carousel-content">
               {slide.title && <h2 className="carousel-title">{slide.title}</h2>}
               {slide.subtitle && <p className="carousel-subtitle">{slide.subtitle}</p>}
-
             </div>
           </div>
         ))}
       </div>
-      
-      {displaySlides[current]?.link && (
-        <button
-          className="btn-select carousel-link-btn"
-          onClick={() => { window.location.href = displaySlides[current].link; }}
+
+      {/* Panel fijo */}
+      <div className="carousel-cta-panel">
+        <p className="cta-instant">⚡ Instant Delivery Top Up</p>
+        <p className="cta-levelup">LevelUp</p>
+        <p className="cta-pormentos">Por Menos</p>
+        <p className="cta-desc">
+          Recarga tus juegos favoritos pagando con tu moneda local. Entrega en minutos.
+        </p>
+        <a
+          href={displaySlides[current]?.link || '/catalogo'}
+          className="cta-btn"
+          onClick={(e) => {
+            const link = displaySlides[current]?.link || '/catalogo';
+            if (link) {
+              try {
+                const url = new URL(link, window.location.origin);
+                if (url.origin === window.location.origin) {
+                  e.preventDefault();
+                  navigate(url.pathname + url.search + url.hash);
+                }
+              } catch { }
+            }
+          }}
         >
-          Ver más
-        </button>
-      )}
+          Comprar Ahora
+        </a>
+      </div>
 
       {slides.length > 1 && (
         <div className="carousel-dots">

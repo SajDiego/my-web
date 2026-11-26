@@ -3,51 +3,64 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 const CartContext = createContext();
 
 const DEFAULT_RATES = {
-  COP: { tasa: 3100, factor_redondeo: 100 },
-  MXN: { tasa: 17.50, factor_redondeo: 10 },
+  COP: { tasa: 3400, factor_redondeo: 100 },
+  MXN: { tasa: 18, factor_redondeo: 1 },
   CLP: { tasa: 950, factor_redondeo: 10 },
-  BRL: { tasa: 5.60, factor_redondeo: 1 },
-  PEN: { tasa: 3.75, factor_redondeo: 1 }
+  BRL: { tasa: 5.75, factor_redondeo: 0.01 },
+  PEN: { tasa: 3.52, factor_redondeo: 0.01 }
 };
 
 export function CartProvider({ children }) {
   const [carrito, setCarrito] = useState([]);
-  const [moneda, setMoneda] = useState('ARS');
+  const [moneda, setMonedaState] = useState(() => {
+    return localStorage.getItem('gp_selected_currency') || 'ARS';
+  });
   const [exchangeRates, setExchangeRates] = useState(DEFAULT_RATES);
   const [walletBalance, setWalletBalance] = useState(0);
   const [walletCurrency, setWalletCurrency] = useState('USD');
 
-  useEffect(() => {
-    const CACHE_KEY = 'gp_exchange_rates_cache';
-    const CACHE_TTL = 15 * 60 * 1000; // 15 minutos
+  const setMoneda = useCallback((nuevaMoneda) => {
+    setMonedaState(nuevaMoneda);
+    localStorage.setItem('gp_selected_currency', nuevaMoneda);
+  }, []);
 
-    const fetchRates = async () => {
-      try {
-        // Usar cache si está vigente
-        const cached = localStorage.getItem(CACHE_KEY);
-        if (cached) {
+  const fetchRates = useCallback(async (force = false) => {
+    const CACHE_KEY = 'gp_exchange_rates_cache';
+    const CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        try {
           const { data, ts } = JSON.parse(cached);
-          if (Date.now() - ts < CACHE_TTL) {
-            setExchangeRates(prev => ({ ...prev, ...data }));
-            return;
-          }
-        }
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-        const endpoint = API_URL.endsWith('/api') ? `${API_URL}/exchange-rates` : `${API_URL}/api/exchange-rates`;
-        const response = await fetch(endpoint);
-        if (response.ok) {
-          const data = await response.json();
           if (data && typeof data === 'object') {
             setExchangeRates(prev => ({ ...prev, ...data }));
-            localStorage.setItem(CACHE_KEY, JSON.stringify({ data, ts: Date.now() }));
+            // Si el caché es reciente y no es forzado (ej: admin guardó), no llamar al backend
+            if (!force && (Date.now() - ts) < CACHE_TTL) return;
           }
-        }
-      } catch (err) {
-        console.error('Error fetching exchange rates', err);
+        } catch {}
       }
-    };
-    fetchRates();
+
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+      const endpoint = API_URL.endsWith('/api') ? `${API_URL}/exchange-rates` : `${API_URL}/api/exchange-rates`;
+      const response = await fetch(endpoint);
+      if (response.ok) {
+        const data = await response.json();
+        if (data && typeof data === 'object') {
+          setExchangeRates(prev => ({ ...prev, ...data }));
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ data, ts: Date.now() }));
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching exchange rates', err);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchRates();
+    const handleUpdate = () => fetchRates(true); // forzar fetch cuando admin guarda tarifas
+    window.addEventListener('gp_rates_updated', handleUpdate);
+    return () => window.removeEventListener('gp_rates_updated', handleUpdate);
+  }, [fetchRates]);
 
   const refreshWallet = useCallback(async () => {
     const token = localStorage.getItem('token');
@@ -99,17 +112,15 @@ export function CartProvider({ children }) {
       if (!exchangeRates || !exchangeRates[tempMoneda]) return baseUSD;
 
       const { tasa, factor_redondeo } = exchangeRates[tempMoneda];
-      const precioConvertido = baseUSD * tasa;
+      const precioConvertido = baseUSD * Number(tasa || 1);
+      const factor = Number(factor_redondeo);
 
-      if (precioConvertido < 10) {
-        return Math.ceil(precioConvertido * 100) / 100;
-      } else if (precioConvertido < 100) {
-        return Math.ceil(precioConvertido);
-      } else if (precioConvertido < 1000) {
-        return Math.ceil(precioConvertido / 10) * 10;
-      } else {
-        return Math.ceil(precioConvertido / factor_redondeo) * factor_redondeo;
+      if (factor && factor > 0) {
+        const resultado = Math.ceil(precioConvertido / factor) * factor;
+        return factor < 1 ? Number(resultado.toFixed(2)) : Math.round(resultado);
       }
+
+      return Number(precioConvertido.toFixed(2));
     }
   };
 
@@ -120,18 +131,26 @@ export function CartProvider({ children }) {
     const baseUSD = Number(item.precioUSD);
     if (!exchangeRates || !exchangeRates[tempMoneda]) return baseUSD;
     const { tasa, factor_redondeo } = exchangeRates[tempMoneda];
-    const precioConvertido = baseUSD * tasa;
+    const precioConvertido = baseUSD * Number(tasa || 1);
+    const factor = Number(factor_redondeo);
 
-    if (precioConvertido < 10) return Math.ceil(precioConvertido * 100) / 100;
-    if (precioConvertido < 100) return Math.ceil(precioConvertido);
-    if (precioConvertido < 1000) return Math.ceil(precioConvertido / 10) * 10;
-    return Math.ceil(precioConvertido / factor_redondeo) * factor_redondeo;
+    if (factor && factor > 0) {
+      const resultado = Math.ceil(precioConvertido / factor) * factor;
+      return factor < 1 ? Number(resultado.toFixed(2)) : Math.round(resultado);
+    }
+
+    return Number(precioConvertido.toFixed(2));
   };
 
   const formatPrice = (value, tempMoneda = moneda) => {
-    if (tempMoneda === 'USD') return `U$D ${Number(value).toFixed(2)}`;
-    if (tempMoneda === 'BRL') return `R$ ${value}`;
-    if (tempMoneda === 'PEN') return `S/ ${value}`;
+    const num = Number(value);
+    if (isNaN(num)) return `$ ${value}`;
+    if (tempMoneda === 'USD') return `U$D ${num.toFixed(2)}`;
+    if (tempMoneda === 'BRL') return `R$ ${num.toFixed(2)}`;
+    if (tempMoneda === 'PEN') return `S/ ${num.toFixed(2)}`;
+    if (tempMoneda === 'MXN' || tempMoneda === 'CLP' || tempMoneda === 'COP') {
+      return `$ ${Math.round(num)}`;
+    }
     return `$ ${value}`;
   };
 
@@ -142,7 +161,8 @@ export function CartProvider({ children }) {
       carrito, moneda, setMoneda, exchangeRates,
       agregarAlCarrito, eliminarDelCarrito, vaciarCarrito,
       totalCarrito, getPrecioCalculado, getPrecioNormal, formatPrice,
-      walletBalance, walletCurrency, setWalletBalance, setWalletCurrency, refreshWallet
+      walletBalance, walletCurrency, setWalletBalance, setWalletCurrency, refreshWallet,
+      refreshExchangeRates: fetchRates
     }}>
       {children}
     </CartContext.Provider>

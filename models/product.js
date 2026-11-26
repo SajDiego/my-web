@@ -22,6 +22,7 @@ const paqueteSchema = new mongoose.Schema({
 
 const productSchema = new mongoose.Schema({
     juego: { type: String, required: true, unique: true },
+    slug: { type: String, unique: true, sparse: true },
     descripcion: { type: String },
     imagenUrl: { type: String },
     infoExtra: { type: String, default: '' },

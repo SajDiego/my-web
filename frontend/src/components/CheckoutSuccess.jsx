@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { bankAccounts, cashInstructions, qr, binancePay, astroPayQR } from '../data/paymentConfig';
 
-function CheckoutSuccess({ metodoPago, montoFinal, moneda }) {
+function CheckoutSuccess({ metodoPago, montoFinal, montoFinalUSD, moneda }) {
     const navigate = useNavigate();
 
     const copyToClipboard = (text) => {
@@ -15,20 +15,27 @@ function CheckoutSuccess({ metodoPago, montoFinal, moneda }) {
     const isBinancePay = metodoPago === 'Binance Pay';
     const isAstroPayQR = metodoPago === 'AstroPay QR';
 
+    const usdDisplay = montoFinalUSD ? montoFinalUSD.toFixed(2) : (moneda === 'USD' ? Number(montoFinal).toFixed(2) : montoFinal);
+
     return (
         <div className="main-content auth-container" style={{ textAlign: 'center' }}>
             <div className="card-glass checkout-success-card">
                 <h2 className="success-title">¡Pedido Confirmado!</h2>
                 
                 <p className="success-msg">
-                    {isTransfer || isCash || isQR || isBinancePay || isAstroPayQR
-                        ? (
-                            <>
-                                Realizá tu pago de <strong style={{ color: '#22c55e', fontSize: '1.4rem' }}>{moneda === 'USD' ? 'U$D' : '$'} {montoFinal}</strong> siguiendo estas instrucciones:
-                            </>
-                        )
-                        : '🚀 Tu orden está en proceso. En minutos recibirás tu recarga. ¡Gracias por tu compra!'
-                    }
+                    {isBinancePay ? (
+                        <>
+                            Realizá tu pago de <strong style={{ color: '#F0B90B', fontSize: '1.4rem' }}>U$D {usdDisplay} USDT</strong> siguiendo estas instrucciones:
+                        </>
+                    ) : isAstroPayQR ? (
+                        <>
+                            Realizá tu pago de <strong style={{ color: '#E42825', fontSize: '1.4rem' }}>U$D {usdDisplay}</strong> siguiendo estas instrucciones:
+                        </>
+                    ) : (isTransfer || isCash || isQR) ? (
+                        <>
+                            Realizá tu pago de <strong style={{ color: '#22c55e', fontSize: '1.4rem' }}>{moneda === 'USD' ? 'U$D' : '$'} {montoFinal}</strong> siguiendo estas instrucciones:
+                        </>
+                    ) : '🚀 Tu orden está en proceso. En minutos recibirás tu recarga. ¡Gracias por tu compra!'}
                 </p>
 
                 {/* Bloque de QR */}
@@ -63,26 +70,56 @@ function CheckoutSuccess({ metodoPago, montoFinal, moneda }) {
                                 <strong style={{ color: binancePay.color }}>📍 {binancePay.nombre}</strong>
                             </div>
                             <div className="bank-card-body" style={{ alignItems: 'center' }}>
-                                <p style={{ fontSize: '0.95rem', marginBottom: '20px', fontWeight: 'bold' }}>
+                                <div style={{
+                                    background: 'rgba(240, 185, 11, 0.12)',
+                                    border: '1px solid #F0B90B',
+                                    borderRadius: '10px',
+                                    padding: '14px 18px',
+                                    marginBottom: '20px',
+                                    width: '100%',
+                                    maxWidth: '380px'
+                                }}>
+                                    <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#F0B90B' }}>
+                                        Total a pagar: U$D {usdDisplay} USDT
+                                    </div>
+                                    {moneda !== 'USD' && (
+                                        <div style={{ fontSize: '0.82rem', color: '#e4e4e7', marginTop: '4px' }}>
+                                            (Equivalente a tu pedido de $ {montoFinal} {moneda})
+                                        </div>
+                                    )}
+                                    <div style={{
+                                        marginTop: '10px',
+                                        padding: '6px 12px',
+                                        background: 'rgba(240, 185, 11, 0.25)',
+                                        borderRadius: '6px',
+                                        fontSize: '0.88rem',
+                                        color: '#fff',
+                                        fontWeight: 800
+                                    }}>
+                                        ⚠️ ENVIAR MONTO EXACTO
+                                    </div>
+                                    <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.85)', marginTop: '4px' }}>
+                                        Transferí exactamente la cifra indicada para acreditar tu pedido de inmediato.
+                                    </div>
+                                </div>
+
+                                <p style={{ fontSize: '0.92rem', marginBottom: '14px', color: 'var(--text-muted)' }}>
                                     {binancePay.instruccion}
                                 </p>
                                 <img 
                                     src={binancePay.imagen} 
                                     alt="Binance Pay QR" 
-                                    style={{ maxWidth: '250px', borderRadius: '12px', border: '5px solid white' }} 
+                                    style={{ maxWidth: '240px', width: '100%', borderRadius: '12px', border: '5px solid white' }} 
                                 />
                                 <div style={{ marginTop: '20px' }}>
-                                    <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                                        If you cannot scan the QR code, pay via Binance Pay ID:
+                                    <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '6px' }}>
+                                        Si no podés escanear el QR, transferí por Binance Pay ID:
                                     </p>
                                     <div className="copy-field" style={{ justifyContent: 'center' }}>
-                                        <span>ID: {binancePay.payId}</span>
-                                        <button type="button" onClick={() => copyToClipboard(binancePay.payId)} className="btn-copy">📋</button>
+                                        <span style={{ fontWeight: 'bold' }}>ID: {binancePay.payId}</span>
+                                        <button type="button" onClick={() => copyToClipboard(binancePay.payId)} className="btn-copy" title="Copiar ID">📋</button>
                                     </div>
                                 </div>
-                                <p style={{ marginTop: '20px', fontSize: '1rem' }}>
-                                    Total to pay: <strong style={{ color: '#22c55e' }}>U$D {montoFinal}</strong>
-                                </p>
                             </div>
                         </div>
                     </div>
@@ -105,7 +142,12 @@ function CheckoutSuccess({ metodoPago, montoFinal, moneda }) {
                                     style={{ maxWidth: '250px', borderRadius: '12px', border: '5px solid white' }} 
                                 />
                                 <p style={{ marginTop: '20px', fontSize: '1rem' }}>
-                                    Total a pagar: <strong style={{ color: '#22c55e' }}>U$D {montoFinal}</strong>
+                                    Total a pagar: <strong style={{ color: '#22c55e' }}>U$D {usdDisplay}</strong>
+                                    {moneda !== 'USD' && (
+                                        <span style={{ display: 'block', fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                                            (Equivalente a tu pedido de $ {montoFinal} {moneda})
+                                        </span>
+                                    )}
                                 </p>
                             </div>
                         </div>

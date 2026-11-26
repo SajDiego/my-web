@@ -99,7 +99,7 @@ function Catalog() {
                     <div
                         key={juego._id}
                         className="game-card"
-                        onClick={() => juego._id && navigate(`/game/${juego._id}`)}
+                        onClick={() => juego._id && navigate(`/game/${juego.slug || juego._id}`)}
                     >
                         <div className="game-card-img">
                             {juego.imagenUrl ? (

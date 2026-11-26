@@ -31,7 +31,7 @@ function Footer() {
                 <stop stopColor="#285AEB" offset="0.9" />
               </radialGradient>
             </svg>
-            <a href="https://instagram.com/gamepin.top" target="_blank" rel="noopener noreferrer" className="social-icon ig-icon" title="Síguenos en Instagram">
+            <a href="https://www.instagram.com/gamepinar/" target="_blank" rel="noopener noreferrer" className="social-icon ig-icon" title="Síguenos en Instagram">
               <FaInstagram size={24} style={{ fill: "url(#ig-gradient)" }} />
             </a>
           </div>

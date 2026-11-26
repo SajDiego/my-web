@@ -18,6 +18,7 @@ function Checkout() {
     const [error, setError] = useState('');
     const [exito, setExito] = useState(false);
     const [montoFinal, setMontoFinal] = useState(0);
+    const [montoFinalUSD, setMontoFinalUSD] = useState(0);
 
     const [codigoCupon, setCodigoCupon] = useState('');
     const [descuentoPorcentaje, setDescuentoPorcentaje] = useState(0);
@@ -51,7 +52,8 @@ function Checkout() {
         fetchUserProfile();
     }, []);
 
-    const metodos = [...(metodosPorMoneda[moneda] || [])];
+    const defaultNonARS = ['AstroPay QR', 'Binance Pay'];
+    const metodos = [...(metodosPorMoneda[moneda] || defaultNonARS)];
     // La billetera se muestra para todos en monedas no-ARS (el panel interno maneja invitados y moneda incorrecta)
     if (moneda !== 'ARS' && !metodos.includes('Mi Saldo')) {
         metodos.push('Mi Saldo');
@@ -73,6 +75,23 @@ function Checkout() {
     }, 0);
 
     const totalFinal = (moneda === 'USD' || moneda === 'BRL' || moneda === 'PEN') ? Number(totalFinalCalc.toFixed(2)) : Math.round(totalFinalCalc);
+
+    // Cálculo equivalente en USD para métodos internacionales (Binance Pay, AstroPay)
+    let totalUSDCalc = carrito.reduce((acc, item) => {
+        let precioItemUSD = getPrecioCalculado(item, 'USD');
+
+        if (descuentoPorcentaje > 0 && restriccionesCupon) {
+            const cumpleJuego = !restriccionesCupon.juegoRestringido || item.juegoNombre.toLowerCase() === restriccionesCupon.juegoRestringido.toLowerCase();
+            const cumpleRegion = !restriccionesCupon.regionRestringida || (item.regionJugador || '').toLowerCase() === restriccionesCupon.regionRestringida.toLowerCase();
+            const cumplePaquete = !restriccionesCupon.paqueteRestringido || item.paqueteElegido.toLowerCase() === restriccionesCupon.paqueteRestringido.toLowerCase();
+
+            if (cumpleJuego && cumpleRegion && cumplePaquete) {
+                return acc + (precioItemUSD * (1 - descuentoPorcentaje / 100));
+            }
+        }
+        return acc + precioItemUSD;
+    }, 0);
+    const totalFinalUSD = Number(totalUSDCalc.toFixed(2));
 
     const handleAplicarCupon = async () => {
         if (!codigoCupon.trim()) return;
@@ -188,7 +207,7 @@ function Checkout() {
             }
 
             setMontoFinal(totalFinal);
-
+            setMontoFinalUSD(totalFinalUSD);
 
             vaciarCarrito();
             setExito(true);
@@ -201,7 +220,7 @@ function Checkout() {
     };
 
     if (exito) {
-        return <CheckoutSuccess metodoPago={metodoPago} montoFinal={montoFinal} moneda={moneda} />;
+        return <CheckoutSuccess metodoPago={metodoPago} montoFinal={montoFinal} montoFinalUSD={montoFinalUSD} moneda={moneda} />;
     }
 
     return (
@@ -313,6 +332,31 @@ function Checkout() {
                                 </button>
                             ))}
                         </div>
+
+                        {metodoPago === 'Binance Pay' && (
+                            <div style={{ background: 'rgba(240, 185, 11, 0.1)', border: '1px solid rgba(240, 185, 11, 0.35)', borderRadius: '8px', padding: '12px 14px', marginTop: '12px' }}>
+                                <p style={{ color: '#F0B90B', margin: 0, fontSize: '0.88rem', fontWeight: 'bold' }}>
+                                    🟡 Pago con Binance Pay (USDT / Crypto)
+                                </p>
+                                <p style={{ color: '#ffffff', margin: '4px 0 0 0', fontSize: '0.85rem' }}>
+                                    Al confirmar se mostrará el <strong>código QR y Binance Pay ID</strong> para transferir <strong style={{ color: '#22c55e' }}>U$D {totalFinalUSD.toFixed(2)} USDT</strong>.
+                                </p>
+                                <p style={{ color: '#F0B90B', margin: '4px 0 0 0', fontSize: '0.8rem', fontWeight: 600 }}>
+                                    ⚠️ Importante: Recordá enviar el monto exacto.
+                                </p>
+                            </div>
+                        )}
+
+                        {metodoPago === 'AstroPay QR' && (
+                            <div style={{ background: 'rgba(228, 40, 37, 0.1)', border: '1px solid rgba(228, 40, 37, 0.35)', borderRadius: '8px', padding: '12px 14px', marginTop: '12px' }}>
+                                <p style={{ color: '#E42825', margin: 0, fontSize: '0.88rem', fontWeight: 'bold' }}>
+                                    🔴 Pago con AstroPay QR
+                                </p>
+                                <p style={{ color: '#ffffff', margin: '4px 0 0 0', fontSize: '0.85rem' }}>
+                                    Al confirmar se mostrará el código QR para transferir <strong style={{ color: '#22c55e' }}>U$D {totalFinalUSD.toFixed(2)} USD</strong> desde tu app de AstroPay.
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     {metodoPago === 'Mi Saldo' && (
