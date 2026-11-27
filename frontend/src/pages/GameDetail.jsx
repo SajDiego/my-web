@@ -69,6 +69,7 @@ function GameDetail() {
     const [mensaje, setMensaje] = useState('');
     const [validando, setValidando] = useState(false);
     const [nicknameValidado, setNicknameValidado] = useState('');
+    const [sugeridos, setSugeridos] = useState([]);
 
     // Ref para evitar doble fetch cuando se redirige de ObjectId → slug
     const fetchedDataRef = useRef(null);
@@ -109,6 +110,10 @@ function GameDetail() {
 
         const applyData = (data) => {
             setJuego(data);
+            setPaqueteSeleccionado(null);
+            setDatosEntrega({});
+            setMensaje('');
+            setNicknameValidado('');
 
             if (data.paquetes && data.paquetes.length > 0) {
                 const uniqueRegions = [...new Set(data.paquetes.map(p => p.region || 'Global'))];
@@ -130,6 +135,45 @@ function GameDetail() {
 
         cargarJuego();
     }, [id, location.state, navigate]);
+
+    // Cargar 3 productos aleatorios (excluyendo el actual) al montar o cambiar de producto
+    useEffect(() => {
+        if (!juego?._id) return;
+        const CACHE_KEY = 'gp_products_cache';
+        const CACHE_TTL = 5 * 60 * 1000;
+
+        const cargarSugeridos = async () => {
+            let todos = [];
+            try {
+                const cached = localStorage.getItem(CACHE_KEY);
+                if (cached) {
+                    const { data, ts } = JSON.parse(cached);
+                    if (Array.isArray(data) && (Date.now() - ts) < CACHE_TTL) {
+                        todos = data;
+                    }
+                }
+                if (!todos.length) {
+                    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+                    const resp = await fetch(`${API_URL}/products`);
+                    if (resp.ok) {
+                        const datos = await resp.json();
+                        todos = Array.isArray(datos) ? datos : [];
+                        localStorage.setItem(CACHE_KEY, JSON.stringify({ data: todos, ts: Date.now() }));
+                    }
+                }
+            } catch {}
+
+            // Excluir el producto actual y mezclar aleatoriamente (Fisher-Yates)
+            const otros = todos.filter(p => p._id !== juego._id && p.slug !== juego.slug);
+            for (let i = otros.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [otros[i], otros[j]] = [otros[j], otros[i]];
+            }
+            setSugeridos(otros.slice(0, 3));
+        };
+
+        cargarSugeridos();
+    }, [juego?._id, juego?.slug]);
 
     const nombreJuego = juego?.juego?.toLowerCase() || '';
     const isMobileLegends = nombreJuego.includes('mobile legends');
@@ -445,6 +489,30 @@ function GameDetail() {
                 <div className="region-disclaimer fade-in">
                     {renderTextoConLinks(juego.infoExtra)}
                 </div>
+            )}
+
+            {sugeridos.length > 0 && (
+                <section className="sugeridos-section">
+                    <h3 className="sugeridos-title">También podría interesarte</h3>
+                    <div className="sugeridos-grid">
+                        {sugeridos.map((p) => (
+                            <div
+                                key={p._id}
+                                className="game-card"
+                                onClick={() => navigate(`/game/${p.slug || p._id}`)}
+                            >
+                                <div className="game-card-img">
+                                    {p.imagenUrl ? (
+                                        <img src={p.imagenUrl} alt={p.juego} loading="lazy" />
+                                    ) : (
+                                        <span className="game-card-placeholder">{p.juego?.[0]}</span>
+                                    )}
+                                </div>
+                                <p className="game-card-name">{p.juego}</p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
             )}
 
             <TrustBar />
