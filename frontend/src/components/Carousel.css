@@ -94,7 +94,7 @@
   border-radius: 4px;
 }
 
-/* ── Panel CTA fijo (izquierda) ──────────────────────────── */
+/* color negro del banner */
 .carousel-cta-panel {
   position: absolute;
   left: 0;
@@ -195,12 +195,12 @@
     bottom: 10px;
   }
 
-  /* Panel ocupa 60% del ancho en mobile con degradado */
+  /* Panel ocupa 65% del ancho en mobile: 30% del banner negro sólido + 20% degradé */
   .carousel-cta-panel {
     left: 0;
     width: 65%;
     max-width: 65%;
-    background: linear-gradient(to right, rgba(0,0,0,0.80) 55%, transparent 100%);
+    background: linear-gradient(to right, rgba(0,0,0,1) 46%, transparent 77%);
     padding: 14px 24px 14px 12px;
     gap: 4px;
   }

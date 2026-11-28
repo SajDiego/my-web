@@ -1,10 +1,30 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { FaWhatsapp } from 'react-icons/fa';
 import Carousel from '../components/Carousel';
 import { TrustBar } from '../components/TrustBar';
 import { useCart } from '../context/CartContext';
 import './Home.css';
+
+const FAQ_ITEMS = [
+    {
+        question: '¿Cómo realizo una recarga?',
+        answer: 'Elegís el juego y el paquete que querés recargar, ingresás tu ID de jugador y seleccionás tu método de pago preferido. ¡Así de simple!'
+    },
+    {
+        question: '¿Cuánto tarda en llegar mi pedido?',
+        answer: 'Las recargas son instantáneas una vez confirmado el pago: se acreditan en tu cuenta en cuestión de segundos o pocos minutos.'
+    },
+    {
+        question: '¿Qué métodos de pago puedo utilizar?',
+        answer: 'Aceptamos múltiples medios de pago locales e internacionales según tu país. Próximamente verás aquí el detalle para cada región.'
+    },
+    {
+        question: '¿Necesito compartir mi contraseña?',
+        answer: 'No, nunca te vamos a pedir tu contraseña ni acceso a tu cuenta. Para recargas directas solo solicitamos tu ID de jugador, y para la entrega de pines únicamente un correo electrónico.'
+    }
+];
 
 function Home() {
     const { getPrecioCalculado, getPrecioNormal, formatPrice } = useCart();
@@ -292,6 +312,37 @@ function Home() {
                         </div>
                     </section>
                 )}
+
+                <section id="faq" className="category-section faq-section">
+                    <div className="section-header" style={{ marginBottom: '24px' }}>
+                        <h2 className="section-title" style={{ margin: 0, color: '#f1f5f9' }}>Preguntas Frecuentes</h2>
+                    </div>
+
+                    <div className="faq-list">
+                        {FAQ_ITEMS.map((item, idx) => (
+                            <details key={idx} className="faq-item card-glass" open={idx === 0}>
+                                <summary className="faq-question">{item.question}</summary>
+                                <p className="faq-answer">{item.answer}</p>
+                            </details>
+                        ))}
+                    </div>
+
+                    <div className="support-cta-card card-glass">
+                        <div>
+                            <h3 className="support-cta-title">¿Necesitás ayuda?</h3>
+                            <p className="support-cta-desc">Nuestro equipo está para ayudarte.</p>
+                        </div>
+                        <a
+                            href={`https://wa.me/5491133148649?text=${encodeURIComponent('Hola GamePin Store! Necesito ayuda.')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="support-cta-btn"
+                        >
+                            <FaWhatsapp size={18} />
+                            <span>Contactar soporte</span>
+                        </a>
+                    </div>
+                </section>
 
             </div>
 
