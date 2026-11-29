@@ -9,6 +9,10 @@ import './Home.css';
 
 const FAQ_ITEMS = [
     {
+        question: '¿Mi cuenta corre peligro si recargo acá?',
+        answer: 'NO. Todos nuestros pines digitales y recargas directas se adquieren y procesan a través de distribuidores oficiales autorizados, incluyendo plataformas líderes como Level Up y Hype Games. Esto garantiza que cada producto sea 100 % original, seguro y acreditado por vías legítimas.'
+    },
+    {
         question: '¿Cómo realizo una recarga?',
         answer: 'Elegís el juego y el paquete que querés recargar, ingresás tu ID de jugador y seleccionás tu método de pago preferido. ¡Así de simple!'
     },

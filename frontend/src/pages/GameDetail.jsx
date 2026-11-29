@@ -69,6 +69,7 @@ function GameDetail() {
     const [mensaje, setMensaje] = useState('');
     const [validando, setValidando] = useState(false);
     const [nicknameValidado, setNicknameValidado] = useState('');
+    const [regionValidada, setRegionValidada] = useState('');
     const [sugeridos, setSugeridos] = useState([]);
 
     // Ref para evitar doble fetch cuando se redirige de ObjectId → slug
@@ -176,17 +177,43 @@ function GameDetail() {
     }, [juego?._id, juego?.slug]);
 
     const nombreJuego = juego?.juego?.toLowerCase() || '';
-    const isMobileLegends = nombreJuego.includes('mobile legends');
-    const isFreeFire = nombreJuego.includes('free fire') || nombreJuego.includes('freefire');
-    const mostrarVerificar = (isMobileLegends || isFreeFire) && regionSeleccionada !== 'Indonesia';
+    const detectarJuegoValidacion = () => {
+        if (nombreJuego.includes('mobile legends') || nombreJuego.includes('mlbb')) {
+            return { code: 'mlbb', needsServer: true };
+        }
+        if (nombreJuego.includes('free fire') || nombreJuego.includes('freefire')) {
+            const esIndonesia = (regionSeleccionada || '').toLowerCase() === 'indonesia' || nombreJuego.includes('indonesia');
+            return { code: esIndonesia ? 'freefire-id' : 'freefire', needsServer: false };
+        }
+        if (nombreJuego.includes('honor of kings') || nombreJuego.includes('hok')) {
+            return { code: 'honor-of-kings', needsServer: false };
+        }
+        if (nombreJuego.includes('pubg')) {
+            return { code: 'pubg', needsServer: false };
+        }
+        if (nombreJuego.includes('genshin')) {
+            return { code: 'genshin', needsServer: true };
+        }
+        if (nombreJuego.includes('blood strike') || nombreJuego.includes('bloodstrike')) {
+            return { code: 'blood-strike', needsServer: false };
+        }
+        return null;
+    };
+
+    const juegoValidacion = detectarJuegoValidacion();
+    const mostrarVerificar = Boolean(juegoValidacion);
 
     const handleValidarJugador = async () => {
-        // Free Fire solo necesita ID, Mobile Legends necesita ID y Server
-        if (!datosEntrega['ID']) {
+        if (!juegoValidacion) return;
+
+        const playerId = datosEntrega['ID'] || datosEntrega['UID'] || datosEntrega['Id'] || (juego?.camposEntrega?.[0]?.label ? datosEntrega[juego.camposEntrega[0].label] : '');
+        const serverId = datosEntrega['Server'] || datosEntrega['Servidor'] || datosEntrega['Zone ID'] || (juego?.camposEntrega?.[1]?.label ? datosEntrega[juego.camposEntrega[1].label] : '');
+
+        if (!playerId) {
             setMensaje('Por favor ingresa tu ID para validar.');
             return;
         }
-        if (isMobileLegends && !datosEntrega['Server']) {
+        if (juegoValidacion.needsServer && !serverId) {
             setMensaje('Por favor ingresa ID y Server para validar.');
             return;
         }
@@ -194,15 +221,14 @@ function GameDetail() {
         setValidando(true);
         setMensaje('');
         setNicknameValidado('');
+        setRegionValidada('');
 
         try {
             const body = {
-                code: isFreeFire ? 'freefire' : 'mlbb',
-                playerId: datosEntrega['ID'],
+                code: juegoValidacion.code,
+                playerId,
+                ...(juegoValidacion.needsServer ? { serverId } : {}),
             };
-            if (!isFreeFire) {
-                body.serverId = datosEntrega['Server'];
-            }
 
             const resp = await fetch(`${import.meta.env.VITE_API_URL}/games/validate-player`, {
                 method: 'POST',
@@ -213,13 +239,14 @@ function GameDetail() {
 
             if (resp.ok && data.nickname) {
                 setNicknameValidado(data.nickname);
+                setRegionValidada(data.region || '');
                 setMensaje(''); // ✓ Nickname arriba, sin texto extra
             } else {
-                setMensaje(data.error || 'ID incorrecto o jugador no encontrado.');
+                setMensaje(data.message || data.error || 'No pudimos verificar tu ID. Podés agregarlo al carrito sin verificar.');
             }
         } catch (error) {
             console.error('Error al validar:', error);
-            setMensaje('Hubo un error al validar el jugador.');
+            setMensaje('No pudimos verificar tu ID. Podés agregarlo al carrito sin verificar.');
         } finally {
             setValidando(false);
         }
@@ -249,12 +276,15 @@ function GameDetail() {
             precioARSDescuento: paqueteSeleccionado.precioARSDescuento ?? null,
             precioUSDDescuento: paqueteSeleccionado.precioUSDDescuento ?? null,
             uidJugador: datosEntrega[primerCampo] || '',
+            nicknameJugador: nicknameValidado || '',
             regionJugador: regionSeleccionada,
             datosEntrega: { ...datosEntrega },
             tipoDatoEntrega: primerCampo
         });
         setMensaje('¡Agregado al carrito!');
         setDatosEntrega({});
+        setNicknameValidado('');
+        setRegionValidada('');
     };
 
     if (cargando) return <div className="main-content"><p className="loading-text">Cargando...</p></div>;
@@ -330,6 +360,8 @@ function GameDetail() {
                                     onClick={() => {
                                         setRegionSeleccionada(reg);
                                         setPaqueteSeleccionado(null);
+                                        setNicknameValidado('');
+                                        setRegionValidada('');
                                     }}
                                 >
                                     {reg}
@@ -445,7 +477,11 @@ function GameDetail() {
                                     >
                                         {validando ? 'Verificando...' : 'Verificar ID'} <span style={{ fontSize: '0.75rem', opacity: 0.6, fontWeight: 'normal' }}>(opcional)</span>
                                     </button>
-                                    {nicknameValidado && <span style={{ color: '#22c55e', fontSize: '0.9rem', fontWeight: 'bold' }}>✓ Nickname: {nicknameValidado}</span>}
+                                    {nicknameValidado && (
+                                        <span style={{ color: '#22c55e', fontSize: '0.9rem', fontWeight: 'bold' }}>
+                                            ✓ Nickname: {nicknameValidado}{regionValidada ? ` · Región: ${regionValidada}` : ''}
+                                        </span>
+                                    )}
                                 </div>
                             )}
 

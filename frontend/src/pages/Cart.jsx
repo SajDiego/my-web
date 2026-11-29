@@ -37,6 +37,11 @@ function Cart() {
                                 <p className="cart-item-package">{item.paqueteElegido}</p>
                                 <p className="cart-item-uid">
                                     {item.tipoDatoEntrega || 'UID'}: <strong>{item.uidJugador}</strong>
+                                    {item.nicknameJugador && (
+                                        <span style={{ color: 'var(--accent-light)', marginLeft: '6px' }}>
+                                            ({item.nicknameJugador})
+                                        </span>
+                                    )}
                                 </p>
                                 {(item.tipoDatoEntrega === 'ID' || !item.tipoDatoEntrega) && item.regionJugador && (
                                     <p className="cart-item-uid">Región: {item.regionJugador}</p>

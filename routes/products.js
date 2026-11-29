@@ -15,7 +15,7 @@ router.get('/', async (req, res) => {
     }
 });
 
-// obtener producto por slug (ej: /products/slug/free-fire)
+// obtener producto por slug (ej: /productos slug/free-fire)
 router.get('/slug/:slug', async (req, res) => {
     try {
         const producto = await Product.findOne({ slug: req.params.slug });
@@ -26,7 +26,7 @@ router.get('/slug/:slug', async (req, res) => {
     }
 });
 
-// obtener producto por ID (backward-compat)
+// obtener producto por ID
 router.get('/:id', async (req, res) => {
     try {
         const producto = await Product.findById(req.params.id);
@@ -37,14 +37,14 @@ router.get('/:id', async (req, res) => {
     }
 });
 
-// crear nuevo producto — genera slug automático desde el nombre
+// crear nuevo producto para generar slug automático
 router.post('/', auth, admin, async (req, res) => {
     try {
         const body = { ...req.body };
 
         if (!body.slug && body.juego) {
             let slug = slugify(body.juego);
-            // Garantizar unicidad
+
             let existe = await Product.findOne({ slug });
             let sufijo = 2;
             while (existe) {

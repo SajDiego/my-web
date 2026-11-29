@@ -187,6 +187,7 @@ function Checkout() {
                     juegoNombre: item.juegoNombre,
                     paqueteElegido: item.paqueteElegido,
                     uidJugador: item.uidJugador,
+                    nicknameJugador: item.nicknameJugador || '',
                     regionJugador: item.regionJugador || '',
                     moneda: moneda,
                     precioEsperado: precioEsperado,
@@ -243,7 +244,17 @@ function Checkout() {
                         const precioDesc = formatPrice(precioCalculadoValue);
                         return (
                             <div key={item.id} className="checkout-item">
-                                <span>{item.juegoNombre} — {item.paqueteElegido}</span>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                    <span>{item.juegoNombre} — {item.paqueteElegido}</span>
+                                    <span style={{ fontSize: '0.8rem', opacity: 0.7 }}>
+                                        {item.tipoDatoEntrega || 'UID'}: <strong>{item.uidJugador}</strong>
+                                        {item.nicknameJugador && (
+                                            <span style={{ color: 'var(--accent-light)', marginLeft: '6px' }}>
+                                                ({item.nicknameJugador})
+                                            </span>
+                                        )}
+                                    </span>
+                                </div>
                                 <strong>
                                     {tieneDescuento ? (
                                         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>

@@ -5,14 +5,14 @@ const WalletTransaction = require('../models/walletTransaction');
 const auth = require('../middleware/authMiddleware');
 const admin = require('../middleware/adminMiddleware');
 
-// Buscar usuarios por email (Admin)
+// Buscar usuarios por email (yo)
 router.get('/search', auth, admin, async (req, res) => {
     try {
         const { email } = req.query;
         if (!email) {
             return res.status(400).json({ error: 'Proporcione un email para buscar' });
         }
-        
+
         // Búsqueda parcial o exacta
         const users = await User.find({ email: { $regex: email, $options: 'i' } }).select('-password');
         res.json(users);
@@ -21,33 +21,33 @@ router.get('/search', auth, admin, async (req, res) => {
     }
 });
 
-// Recargar billetera a un usuario (Admin)
+// Recargar billetera a un usuario (yo)
 router.post('/:id/recharge', auth, admin, async (req, res) => {
     try {
         const { amount } = req.body;
-        
+
         if (!amount || isNaN(amount) || amount <= 0) {
             return res.status(400).json({ error: 'Monto inválido' });
         }
 
         const usuario = await User.findById(req.params.id);
-        
+
         if (!usuario) {
             return res.status(404).json({ error: 'Usuario no encontrado' });
         }
-        
+
         const { getRates } = require('../utils/exchangeCache');
         const rates = await getRates();
-        
+
         let rateConfig = rates[usuario.wallet_currency];
         if (!rateConfig && usuario.wallet_currency !== 'USD') {
-             return res.status(400).json({ error: 'Moneda del usuario no configurada' });
+            return res.status(400).json({ error: 'Moneda del usuario no configurada' });
         }
-        
+
         let maxLimit = 100;
         if (usuario.wallet_currency !== 'USD' && rateConfig) {
-             maxLimit = 100 * rateConfig.tasa;
-             maxLimit = Math.ceil(maxLimit / rateConfig.factor_redondeo) * rateConfig.factor_redondeo;
+            maxLimit = 100 * rateConfig.tasa;
+            maxLimit = Math.ceil(maxLimit / rateConfig.factor_redondeo) * rateConfig.factor_redondeo;
         }
 
         if ((usuario.wallet_balance + amount) > maxLimit) {
@@ -65,11 +65,11 @@ router.post('/:id/recharge', auth, admin, async (req, res) => {
             moneda: usuario.wallet_currency,
             descripcion: `Recarga de saldo por administrador`
         }).save();
-        
-        res.json({ 
-            mensaje: 'Recarga exitosa', 
+
+        res.json({
+            mensaje: 'Recarga exitosa',
             nuevo_saldo: usuario.wallet_balance,
-            moneda: usuario.wallet_currency 
+            moneda: usuario.wallet_currency
         });
 
     } catch (error) {
@@ -78,11 +78,11 @@ router.post('/:id/recharge', auth, admin, async (req, res) => {
     }
 });
 
-// Corregir/Setear saldo manualmente (Admin)
+// Corregir saldo manualmente
 router.post('/:id/set-balance', auth, admin, async (req, res) => {
     try {
         const { amount } = req.body;
-        
+
         if (amount === undefined || isNaN(amount) || amount < 0) {
             return res.status(400).json({ error: 'Monto inválido' });
         }
@@ -103,10 +103,10 @@ router.post('/:id/set-balance', auth, admin, async (req, res) => {
             descripcion: `Corrección de saldo por administrador (${montoAnterior} → ${usuario.wallet_balance})`
         }).save();
 
-        res.json({ 
-            mensaje: 'Saldo actualizado', 
+        res.json({
+            mensaje: 'Saldo actualizado',
             nuevo_saldo: usuario.wallet_balance,
-            moneda: usuario.wallet_currency 
+            moneda: usuario.wallet_currency
         });
     } catch (error) {
         console.error(error);

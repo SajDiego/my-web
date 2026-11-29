@@ -2,31 +2,76 @@ const express = require('express');
 const router = express.Router();
 const https = require('https');
 
-// API para Free Fire (GET, sin serverId)
-function fetchFreeFire(playerId) {
+// ─── Configuración por juego ───────────────────────────────────────────────
+const defaultExtract = (data) => ({ nickname: data?.data?.username });
+
+const GAMES = [
+    {
+        codes: ['honor-of-kings', 'hok'],
+        path: (id) => `/honor-of-kings/${id}`,
+    },
+    {
+        codes: ['pubg', 'pubgm'],
+        path: (id) => `/pubgm-global/${id}`,
+    },
+    {
+        codes: ['genshin'],
+        path: (id, server) => `/genshin/${id}/${server}`,
+        needsServer: true,
+    },
+    {
+        codes: ['blood-strike', 'bloodstrike'],
+        path: (id) => `/blood-strike/${id}`,
+    },
+    {
+        codes: ['freefire', 'ff', 'garena'],
+        path: (id) => `/ff-global/${id}`,
+    },
+    {
+        codes: ['freefire-id', 'ff-id'],
+        path: (id) => `/free-fire/${id}`,
+    },
+    {
+        codes: ['mobile-legends', 'mlbb', 'ml'],
+        path: (id, server) => `/mobile-legends/${id}/${server}`,
+        needsServer: true,
+        extract: (data) => ({
+            nickname: data?.data?.username,
+            region: data?.data?.region || null,
+        }),
+    },
+];
+
+const GAME_CONFIG = Object.fromEntries(
+    GAMES.flatMap(({ codes, needsServer = false, extract = defaultExtract, path }) =>
+        codes.map((code) => [code, { path, needsServer, extract }])
+    )
+);
+
+// funcion de obtension de id
+function fetchGamePlayer(apiPath) {
     return new Promise((resolve, reject) => {
         const options = {
             method: 'GET',
             hostname: 'id-game-checker.p.rapidapi.com',
             port: null,
-            path: `/ff-global/${playerId}`,
+            path: apiPath,
             headers: {
-                'x-rapidapi-key': process.env.RAPIDAPI_KEY_FF || process.env.RAPIDAPI_KEY,
+                'x-rapidapi-key': process.env.RAPIDAPI_KEY,
                 'x-rapidapi-host': 'id-game-checker.p.rapidapi.com',
-                'Content-Type': 'application/json'
-            }
+                'Content-Type': 'application/json',
+            },
         };
 
-        const req = https.request(options, function (res) {
+        const req = https.request(options, (res) => {
             const chunks = [];
             res.on('data', (chunk) => chunks.push(chunk));
             res.on('end', () => {
                 try {
-                    const body = Buffer.concat(chunks).toString();
-                    const data = JSON.parse(body);
+                    const data = JSON.parse(Buffer.concat(chunks).toString());
                     resolve({ status: res.statusCode, data });
-                } catch (e) {
-                    reject(new Error('Error al parsear respuesta de Free Fire API'));
+                } catch {
+                    reject(new Error('Error al parsear respuesta de la API'));
                 }
             });
         });
@@ -36,42 +81,15 @@ function fetchFreeFire(playerId) {
     });
 }
 
-// API para Mobile Legends (POST, necesita playerId + serverId)
-async function fetchMobileLegends(playerId, serverId) {
-    const response = await fetch('https://game-top-up-api.p.rapidapi.com/games/player', {
-        method: 'POST',
-        headers: {
-            'x-rapidapi-key': process.env.RAPIDAPI_KEY,
-            'x-rapidapi-host': 'game-top-up-api.p.rapidapi.com',
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ code: 'mlbb', playerId, serverId })
+function sendUnverified(res, statusCode, error) {
+    return res.status(statusCode).json({
+        error,
+        unverified: true,
+        message: 'No pudimos verificar tu ID. Podés agregarlo al carrito sin verificar.',
     });
-    const data = await response.json();
-    return { status: response.status, data };
 }
 
-function extractNickname(data) {
-    // La API devuelve: { data: { id: "...", username: "NombreReal" } }
-    // Primero buscamos en data.data (estructura confirmada), luego en el nivel raíz
-    const isValidNickname = (val) => val && typeof val === 'string' && isNaN(val) && val.trim() !== '';
-
-    const candidates = [
-        data.data?.username,
-        data.data?.nickname,
-        data.data?.name,
-        data.data?.player_name,
-        data.data?.playerName,
-        data.nickname,
-        data.username,
-        data.player_name,
-        data.playerName,
-        data.name,
-    ];
-
-    return candidates.find(isValidNickname) || null;
-}
-
+// ─── Ruta POST /valida jugador
 router.post('/validate-player', async (req, res) => {
     const { code, playerId, serverId } = req.body;
 
@@ -79,39 +97,36 @@ router.post('/validate-player', async (req, res) => {
         return res.status(400).json({ error: 'Falta el parámetro playerId' });
     }
 
+    const config = GAME_CONFIG[(code || '').toLowerCase()];
+    if (!config) {
+        return sendUnverified(res, 400, 'Juego no soportado');
+    }
+
+    if (config.needsServer && !serverId) {
+        return res.status(400).json({ error: 'Falta el parámetro serverId para este juego' });
+    }
+
     try {
-        let status, data;
+        const apiPath = config.path(playerId, serverId);
+        const { status, data } = await fetchGamePlayer(apiPath);
 
-        // Detectar el juego por el código
-        const gameCode = (code || '').toLowerCase();
+        console.log(`[validate-player] ${code} | path: ${apiPath} | status: ${status} | respuesta:`, JSON.stringify(data));
 
-        if (gameCode === 'freefire' || gameCode === 'ff' || gameCode === 'garena') {
-            // Free Fire: solo necesita playerId
-            ({ status, data } = await fetchFreeFire(playerId));
-        } else {
-            // Mobile Legends y otros: necesita playerId + serverId
-            if (!serverId) {
-                return res.status(400).json({ error: 'Falta el parámetro serverId' });
+        if (status === 200 && data?.error === false) {
+            const extracted = config.extract(data);
+            if (extracted?.nickname) {
+                return res.json({
+                    nickname: extracted.nickname,
+                    ...(extracted.region ? { region: extracted.region } : {}),
+                });
             }
-            ({ status, data } = await fetchMobileLegends(playerId, serverId));
+            return sendUnverified(res, 400, 'ID inválido o jugador no encontrado');
         }
 
-        console.log(`[validate-player] ${code} | status: ${status} | respuesta:`, JSON.stringify(data));
-
-        if (status === 200) {
-            const nickname = extractNickname(data);
-            if (nickname) {
-                return res.json({ ...data, nickname });
-            } else {
-                return res.status(400).json({ error: 'ID inválido o jugador no encontrado', details: data });
-            }
-        } else {
-            return res.status(400).json({ error: 'ID o Servidor inválido', details: data });
-        }
-
+        return sendUnverified(res, 400, 'ID o servidor inválido');
     } catch (error) {
         console.error('Error validando jugador:', error);
-        return res.status(500).json({ error: 'Error interno validando jugador' });
+        return sendUnverified(res, 500, 'Error interno validando jugador');
     }
 });
 
