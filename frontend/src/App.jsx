@@ -7,14 +7,15 @@ import ScrollToTop from './components/ScrollToTop';
 import AdminRoute from './components/AdminRoute';
 import './index.css';
 
-// Páginas principales — carga inmediata (usuario las visita al entrar)
+// Páginas principales — carga inmediata 
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Login from './pages/Login';
 import GameDetail from './pages/GameDetail';
 import Register from './pages/Register';
+import { Analytics } from '@vercel/analytics/react';
 
-// Páginas secundarias — lazy (se cargan solo cuando el usuario las visita)
+// Páginas secundarias se carga a demanda
 const Cart = lazy(() => import('./pages/Cart'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const Perfil = lazy(() => import('./pages/Perfil'));
@@ -24,7 +25,7 @@ const AboutUs = lazy(() => import('./pages/AboutUs'));
 const Terms = lazy(() => import('./pages/Terms'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 
-// Páginas admin — lazy (usuarios normales NUNCA descargan este código)
+
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminProducts = lazy(() => import('./pages/AdminProducts'));
 const AdminBanners = lazy(() => import('./pages/AdminBanners'));
@@ -80,6 +81,7 @@ function App() {
         <Footer />
         <WhatsappButton />
       </div>
+      <Analytics />
     </BrowserRouter>
   );
 }
